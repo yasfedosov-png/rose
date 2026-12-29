@@ -2,66 +2,159 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Открывающаяся роза</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; }
+
   body {
-    margin: 0; min-height: 100vh; display: flex;
-    flex-direction: column; align-items: center; justify-content: center;
-    background: #1c1d22; color: #fff; font-family: -apple-system, sans-serif;
-    gap: 24px;
+    margin: 0;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 16px;
+    box-sizing: border-box;
+    background: radial-gradient(120% 90% at 50% 12%, #2b2e39 0%, #1c1d22 55%, #101116 100%);
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
   }
-  #rose { width: 260px; height: 320px; }
+
+  h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: .2px;
+    opacity: .92;
+    text-align: center;
+  }
+
+  #rose {
+    width: min(74vw, 280px);
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+
+  .stem { fill: none; stroke: #2f7a3d; stroke-width: 5; stroke-linecap: round; }
+  .leaf { fill: #2f7a3d; }
+
+  /* Лепесток нарисован так: основание в (0,0), кончик в (0,-L).
+     Поэтому scale и rotate идут вокруг основания — то есть вокруг центра цветка. */
   .petal {
-    transform-origin: 130px 250px;      /* точка у основания бутона */
-    transform: scale(0.15) rotate(var(--rot));
-    transition: transform 1.6s cubic-bezier(.2,.8,.3,1);
+    transform-box: view-box;
+    transform-origin: 0 0;
+    transform: translate(130px, 190px) rotate(var(--rc, 0deg)) scale(.2);
+    transition: transform 1.5s cubic-bezier(.2, .8, .3, 1);
+    transition-delay: var(--d, 0s);
   }
   .petal.open {
-    transform: scale(1) rotate(var(--rot));
+    transform: translate(130px, 190px) rotate(var(--ro, 0deg)) scale(1);
   }
-  .stem { stroke: #2f7a3d; stroke-width: 5; fill: none; }
-  button {
-    padding: 12px 32px; font-size: 17px; border: none; border-radius: 12px;
-    background: #e0508a; color: #fff; cursor: pointer;
+
+  #bloom {
+    padding: 13px 30px;
+    font-size: 17px;
+    font-weight: 600;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #ef6ba1, #d13d78);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(224, 80, 138, .28);
+    transition: transform .15s ease, box-shadow .15s ease;
   }
+  #bloom:active { transform: scale(.96); box-shadow: 0 4px 12px rgba(224, 80, 138, .22); }
+  #bloom:focus-visible { outline: 2px solid #ffa8ca; outline-offset: 3px; }
 </style>
 </head>
 <body>
 
 <h2>Нажми — и роза распустится</h2>
 
-<svg id="rose" viewBox="0 0 260 320">
-  <path class="stem" d="M130 250 C 128 280, 132 300, 130 318"/>
-  <!-- Лепестки: каждый — эллипс, повёрнутый на свой угол -->
-  <g fill="#e0508a" opacity="0.95">
-    <ellipse class="petal" style="--rot:0deg"   cx="130" cy="190" rx="26" ry="55"/>
-    <ellipse class="petal" style="--rot:45deg"  cx="130" cy="190" rx="24" ry="52"/>
-    <ellipse class="petal" style="--rot:90deg"  cx="130" cy="190" rx="22" ry="48"/>
-    <ellipse class="petal" style="--rot:135deg" cx="130" cy="190" rx="20" ry="44"/>
-    <ellipse class="petal" style="--rot:180deg" cx="130" cy="190" rx="18" ry="40"/>
-    <ellipse class="petal" style="--rot:225deg" cx="130" cy="190" rx="16" ry="35"/>
-    <ellipse class="petal" style="--rot:270deg" cx="130" cy="190" rx="14" ry="30"/>
-    <ellipse class="petal" style="--rot:315deg" cx="130" cy="190" rx="12" ry="26"/>
+<svg id="rose" viewBox="0 0 260 320" role="img" aria-label="Роза">
+  <defs>
+    <linearGradient id="gBack" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#9c1a45"/>
+      <stop offset="100%" stop-color="#d2477c"/>
+    </linearGradient>
+    <linearGradient id="gFront" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#d2477c"/>
+      <stop offset="100%" stop-color="#ff9ec1"/>
+    </linearGradient>
+    <linearGradient id="gCore" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#e0508a"/>
+      <stop offset="100%" stop-color="#ffc2da"/>
+    </linearGradient>
+  </defs>
+
+  <!-- стебель и листья -->
+  <path class="stem" d="M130 190 C 127 240, 133 285, 130 318"/>
+  <path class="leaf" d="M130 278 C 112 270, 94 274, 86 286 C 100 296, 118 292, 130 284 Z"/>
+  <path class="leaf" d="M130 300 C 148 292, 166 296, 174 308 C 160 318, 142 314, 130 306 Z"/>
+
+  <g id="flower" stroke="rgba(255,255,255,.18)" stroke-width=".8">
+
+    <!-- дальние (внешние) лепестки -->
+    <g class="petal" style="--ro:-105deg; --rc:-10deg; --d:0s" fill="url(#gBack)">
+      <path d="M0 0 C-30 -21 -34 -59 0 -76 C34 -59 30 -21 0 0 Z"/>
+    </g>
+    <g class="petal" style="--ro:105deg; --rc:10deg; --d:0s" fill="url(#gBack)">
+      <path d="M0 0 C-30 -21 -34 -59 0 -76 C34 -59 30 -21 0 0 Z"/>
+    </g>
+
+    <g class="petal" style="--ro:-70deg; --rc:-7deg; --d:.08s" fill="url(#gBack)">
+      <path d="M0 0 C-32 -24 -36 -66 0 -84 C36 -66 32 -24 0 0 Z"/>
+    </g>
+    <g class="petal" style="--ro:70deg; --rc:7deg; --d:.08s" fill="url(#gBack)">
+      <path d="M0 0 C-32 -24 -36 -66 0 -84 C36 -66 32 -24 0 0 Z"/>
+    </g>
+
+    <!-- средние -->
+    <g class="petal" style="--ro:-38deg; --rc:-4deg; --d:.16s" fill="url(#gFront)">
+      <path d="M0 0 C-31 -23 -35 -64 0 -82 C35 -64 31 -23 0 0 Z"/>
+    </g>
+    <g class="petal" style="--ro:38deg; --rc:4deg; --d:.16s" fill="url(#gFront)">
+      <path d="M0 0 C-31 -23 -35 -64 0 -82 C35 -64 31 -23 0 0 Z"/>
+    </g>
+
+    <!-- ближние -->
+    <g class="petal" style="--ro:-14deg; --rc:-2deg; --d:.24s" fill="url(#gFront)">
+      <path d="M0 0 C-28 -21 -31 -58 0 -74 C31 -58 28 -21 0 0 Z"/>
+    </g>
+    <g class="petal" style="--ro:14deg; --rc:2deg; --d:.24s" fill="url(#gFront)">
+      <path d="M0 0 C-28 -21 -31 -58 0 -74 C31 -58 28 -21 0 0 Z"/>
+    </g>
+
+    <!-- сердцевина -->
+    <g class="petal" style="--ro:0deg; --rc:0deg; --d:.34s" fill="url(#gCore)">
+      <path d="M0 0 C-22 -15 -25 -41 0 -52 C25 -41 22 -15 0 0 Z"/>
+    </g>
   </g>
-  <circle cx="130" cy="192" r="14" fill="#a91f4e"/>
 </svg>
 
-<button id="bloom">🌸 Распустить</button>
+<button id="bloom" type="button">🌸 Распустить</button>
 
 <script>
-  const tg = window.Telegram.WebApp;
-  tg.ready();
-  tg.expand();
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
 
+  const btn = document.getElementById('bloom');
+  const petals = Array.from(document.querySelectorAll('.petal'));
   let open = false;
-  document.getElementById('bloom').addEventListener('click', () => {
+
+  btn.addEventListener('click', () => {
     open = !open;
-    document.querySelectorAll('.petal').forEach((p, i) => {
-      setTimeout(() => p.classList.toggle('open', open), i * 120); // лепестки раскрываются по очереди
-    });
-    tg.HapticFeedback.impactOccurred('medium'); // лёгкая вибрация
+    petals.forEach(p => p.classList.toggle('open', open));
+    btn.textContent = open ? '🥀 Свернуть' : '🌸 Распустить';
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
   });
 </script>
 </body>
