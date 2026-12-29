@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Открывающаяся роза</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  body {
+    margin: 0; min-height: 100vh; display: flex;
+    flex-direction: column; align-items: center; justify-content: center;
+    background: #1c1d22; color: #fff; font-family: -apple-system, sans-serif;
+    gap: 24px;
+  }
+  #rose { width: 260px; height: 320px; }
+  .petal {
+    transform-origin: 130px 250px;      /* точка у основания бутона */
+    transform: scale(0.15) rotate(var(--rot));
+    transition: transform 1.6s cubic-bezier(.2,.8,.3,1);
+  }
+  .petal.open {
+    transform: scale(1) rotate(var(--rot));
+  }
+  .stem { stroke: #2f7a3d; stroke-width: 5; fill: none; }
+  button {
+    padding: 12px 32px; font-size: 17px; border: none; border-radius: 12px;
+    background: #e0508a; color: #fff; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<h2>Нажми — и роза распустится</h2>
+
+<svg id="rose" viewBox="0 0 260 320">
+  <path class="stem" d="M130 250 C 128 280, 132 300, 130 318"/>
+  <!-- Лепестки: каждый — эллипс, повёрнутый на свой угол -->
+  <g fill="#e0508a" opacity="0.95">
+    <ellipse class="petal" style="--rot:0deg"   cx="130" cy="190" rx="26" ry="55"/>
+    <ellipse class="petal" style="--rot:45deg"  cx="130" cy="190" rx="24" ry="52"/>
+    <ellipse class="petal" style="--rot:90deg"  cx="130" cy="190" rx="22" ry="48"/>
+    <ellipse class="petal" style="--rot:135deg" cx="130" cy="190" rx="20" ry="44"/>
+    <ellipse class="petal" style="--rot:180deg" cx="130" cy="190" rx="18" ry="40"/>
+    <ellipse class="petal" style="--rot:225deg" cx="130" cy="190" rx="16" ry="35"/>
+    <ellipse class="petal" style="--rot:270deg" cx="130" cy="190" rx="14" ry="30"/>
+    <ellipse class="petal" style="--rot:315deg" cx="130" cy="190" rx="12" ry="26"/>
+  </g>
+  <circle cx="130" cy="192" r="14" fill="#a91f4e"/>
+</svg>
+
+<button id="bloom">🌸 Распустить</button>
+
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+
+  let open = false;
+  document.getElementById('bloom').addEventListener('click', () => {
+    open = !open;
+    document.querySelectorAll('.petal').forEach((p, i) => {
+      setTimeout(() => p.classList.toggle('open', open), i * 120); // лепестки раскрываются по очереди
+    });
+    tg.HapticFeedback.impactOccurred('medium'); // лёгкая вибрация
+  });
+</script>
+</body>
+</html>
